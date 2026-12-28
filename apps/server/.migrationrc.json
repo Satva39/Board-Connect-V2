@@ -1,0 +1,6 @@
+{
+  "migrations-dir": "src/db/migrations",
+  "migrations-table": "pgmigrations",
+  "ignore-pattern": "\\.map$",
+  "check-order": true
+}

@@ -1,0 +1,43 @@
+{
+  "name": "boardconnect",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=26.0.0"
+  },
+  "workspaces": [
+    "apps/web",
+    "apps/server",
+    "packages/shared"
+  ],
+  "scripts": {
+    "dev": "concurrently -n web,server -c blue,green \"npm:dev:web\" \"npm:dev:server\"",
+    "dev:web": "npm --workspace @boardconnect/web run dev",
+    "dev:server": "npm --workspace @boardconnect/server run dev",
+    "build": "npm run build --workspace @boardconnect/shared && npm run build --workspace @boardconnect/web && npm run build --workspace @boardconnect/server",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "npm run build && playwright test",
+    "db:migrate": "npm --workspace @boardconnect/server run db:migrate",
+    "db:rollback": "npm --workspace @boardconnect/server run db:rollback"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.1",
+    "@playwright/test": "^1.57.0",
+    "concurrently": "^9.2.1",
+    "eslint": "^9.39.1",
+    "eslint-plugin-react": "^7.37.5",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "globals": "^16.5.0",
+    "prettier": "^3.7.4",
+    "vitest": "^4.0.15"
+  },
+  "overrides": {
+    "vite": "8.4.6",
+    "@vitejs/plugin-react": "6.4.0"
+  }
+}
