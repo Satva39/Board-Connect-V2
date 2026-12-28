@@ -9,6 +9,7 @@ async function readJson(response) {
     error.code = data.error;
     error.details = data.details;
     error.latestVersion = data.latestVersion;
+    error.publicState = data.publicState;
     throw error;
   }
   return data;

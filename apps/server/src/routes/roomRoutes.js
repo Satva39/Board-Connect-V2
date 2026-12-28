@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { createRoomSchema, joinRoomSchema, roomActionSchema } from '@boardconnect/shared';
 import { requireAuth } from '../middleware/auth.js';
-import { createRoom, deleteRoomForEveryone, getRoomSnapshot, hideRoom, joinRoomByCode, leaveRoom, listMyRooms } from '../services/roomService.js';
+import { createRoom, deleteRoomForEveryone, getRoomSnapshot, hideRoom, joinRoomByCode, leaveRoom, listMyRooms, updateRoomSettings } from '../services/roomService.js';
 import { loadSavedMatch, startGame } from '../services/gameService.js';
 import { advanceBots, publishPlayerGameStates } from '../services/botService.js';
 
@@ -64,6 +64,15 @@ router.delete('/:roomId/everyone', async (req, res, next) => {
     const result = await deleteRoomForEveryone(req.session.userId, req.params.roomId);
     req.app.get('io')?.to(`room:${result.id}`).emit('room:deleted', { roomId: result.id, codeReusableAt: result.code_reusable_at });
     res.json({ ok: true, codeReusableAt: result.code_reusable_at });
+  } catch (error) { next(error); }
+});
+
+router.patch('/:roomId/settings', async (req, res, next) => {
+  try {
+    roomActionSchema.parse({ roomId: req.params.roomId });
+    const result = await updateRoomSettings(req.session.userId, req.params.roomId, req.body?.settings ?? {});
+    req.app.get('io')?.to(`room:${req.params.roomId}`).emit('room:changed', result);
+    res.json({ room: result });
   } catch (error) { next(error); }
 });
 

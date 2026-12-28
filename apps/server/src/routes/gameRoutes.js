@@ -22,7 +22,12 @@ router.post('/:roomId/actions', async (req, res, next) => {
     await publishPlayerGameStates(req.app.get('io'), req.params.roomId);
     res.json(result);
     void advanceBots(req.app.get('io'), req.params.roomId);
-  } catch (error) { next(error); }
+  } catch (error) {
+    if (error.code === 'STATE_VERSION_CONFLICT') {
+      return res.status(409).json({ error: error.code, message: error.message, latestVersion: error.latestVersion, publicState: error.latestPublicState });
+    }
+    next(error);
+  }
 });
 
 export default router;

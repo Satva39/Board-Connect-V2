@@ -7,7 +7,7 @@ export default function GameCard({ game, compact = false }) {
     <Link to={`/games/${game.id}`} className={clsx('game-card', compact && 'game-card-compact')}>
       <div className={`game-card-art art-${game.accent}`}>
         <span className="game-card-emoji" aria-hidden="true">{game.icon}</span>
-        <span className="coming-soon-tag">Coming soon</span>
+        <span className={`coming-soon-tag ${game.availability === 'available' ? 'game-ready-tag' : ''}`}>{game.availability === 'available' ? 'Playable' : 'Coming soon'}</span>
         <span className="game-card-arrow"><ArrowUpRight size={18} /></span>
       </div>
       <div className="game-card-body">

@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { pool } from '../db/pool.js';
 import { getGameEngine } from '../games/registry.js';
+import '../games/registerGames.js';
 
 function viewerFromMember(member) {
   return {
@@ -41,6 +42,9 @@ export async function startGame(userId, roomId) {
     const roomInfo = { id: room.id, gameId: room.game_id, settings: room.settings, maxPlayers: room.max_players };
     const initialState = await engine.createInitialState({ room: roomInfo, members: membership.rows });
     const currentTurnMemberId = initialState.currentTurnMemberId || membership.rows[0].id;
+    if (!membership.rows.some((member) => member.id === currentTurnMemberId)) {
+      const error = new Error('The game engine selected a turn seat that is not part of this room.'); error.status = 500; throw error;
+    }
     const canonicalInitialState = { ...initialState, currentTurnMemberId };
     const currentTurnMember = membership.rows.find((member) => member.id === currentTurnMemberId);
     const currentTurnUserId = currentTurnMember?.user_id ?? null;
@@ -103,6 +107,7 @@ async function applyAction({ userId = null, botMemberId = null, payload }) {
       error.status = 409;
       error.code = 'STATE_VERSION_CONFLICT';
       error.latestVersion = Number(session.state_version);
+      error.latestPublicState = await engine.getPublicState({ state: session.state, viewer: viewerFromMember(member) });
       throw error;
     }
     const members = await client.query(
@@ -126,7 +131,13 @@ async function applyAction({ userId = null, botMemberId = null, payload }) {
     const nextState = result.nextState;
     const currentTurnMemberId = result.isComplete ? null : (result.currentTurnMemberId ?? nextState.currentTurnMemberId ?? null);
     const currentTurnMember = members.rows.find((item) => item.id === currentTurnMemberId);
-    const currentTurnUserId = result.isComplete ? null : (result.currentTurnUserId ?? currentTurnMember?.user_id ?? null);
+    const currentTurnUserId = result.isComplete ? null : (currentTurnMember?.user_id ?? null);
+    if (!result.isComplete && (!currentTurnMemberId || !members.rows.some((item) => item.id === currentTurnMemberId))) {
+      const error = new Error('The game engine returned an invalid next turn seat.'); error.status = 500; throw error;
+    }
+    if (result.isComplete && currentTurnMemberId !== null) {
+      const error = new Error('A completed match must clear its current turn seat.'); error.status = 500; throw error;
+    }
     const publicState = await engine.getPublicState({ state: nextState, viewer: viewerFromMember(member) });
     const completedAt = result.isComplete ? new Date() : null;
     await client.query(

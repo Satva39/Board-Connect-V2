@@ -51,16 +51,19 @@ export async function advanceBots(io, roomId) {
       if (!bot) break;
       const engine = getGameEngine(match.game_id);
       if (!engine?.available || typeof engine.getBotAction !== 'function') break;
-      const action = await engine.getBotAction({
+      const botContext = {
         state: match.state,
         bot,
         room: { id: match.room_id, gameId: match.game_id, settings: match.settings, maxPlayers: match.max_players },
         members: memberResult.rows,
-      });
+      };
+      const action = await engine.getBotAction(botContext);
       if (!action || typeof action !== 'object') {
         logger.warn({ roomId, botMemberId: bot.id }, 'Bot engine returned no action for its turn');
         break;
       }
+      const delayMs = typeof engine.getBotDelayMs === 'function' ? engine.getBotDelayMs(botContext) : 0;
+      if (Number.isFinite(delayMs) && delayMs > 0) await new Promise((resolve) => setTimeout(resolve, Math.min(delayMs, 3000)));
       await applyBotGameAction(bot.id, {
         roomId,
         clientActionId: randomUUID(),

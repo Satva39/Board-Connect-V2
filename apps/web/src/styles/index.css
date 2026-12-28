@@ -621,3 +621,133 @@ input:not([type=checkbox]):not([type=radio]), select, textarea, .search-box inpu
 .game-card-meta, .detail-facts small, .player-slot-info small, .mode-option small, .game-select-option small, .field-hint, .auth-footnote, .profile-detail small { color: var(--muted); }
 .field-error, .field-hint { line-height: 1.45; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* Snake & Ladders — BoardConnect v1.0 */
+.snake-game-layout { display: grid; grid-template-columns: minmax(0,1fr) 310px; gap: 18px; align-items: start; min-width: 0; }
+.snake-game-main { min-width: 0; background: #f1f4fa; border: 1px solid #e5eaf2; border-radius: 18px; padding: 14px; }
+.snake-game-turnbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 5px 4px 13px; }
+.snake-turn-label, .snake-turn-actions { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.snake-turn-label > div { display: flex; flex-direction: column; gap: 3px; }
+.snake-turn-label small, .snake-side-heading small { color: #8b96aa; font-size: 10px; font-weight: 900; letter-spacing: 1.3px; }
+.snake-turn-label strong { color: #25344e; font-size: 16px; }
+.snake-turn-dot { width: 10px; height: 10px; background: #25b78c; border-radius: 50%; box-shadow: 0 0 0 5px #25b78c1a; flex: 0 0 auto; }
+.snake-last-roll { display: inline-flex; align-items: center; gap: 6px; color: #6f7d94; background: white; padding: 8px 10px; border: 1px solid #e5eaf2; border-radius: 10px; font-size: 12px; }
+.snake-last-roll b { color: #5645c6; font-size: 16px; }
+.snake-sound-button { width: 38px; height: 38px; display: grid; place-items: center; color: #65738c; background: white; border: 1px solid #e3e8f0; border-radius: 10px; cursor: pointer; }
+.snake-sound-button:hover { color: #5c48d0; background: #f5f2ff; }
+.snake-board-frame { width: 100%; max-width: 780px; margin: 0 auto; aspect-ratio: 1; position: relative; background: #e8edf5; border-radius: 12px; overflow: hidden; box-shadow: inset 0 0 0 1px #dce4ef; }
+.snake-board-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.snake-board-canvas canvas { display: block; width: 100% !important; height: 100% !important; }
+.snake-board-overlay { position: absolute; inset: 0; pointer-events: none; }
+.snake-board-overlay span { position: absolute; }
+.snake-board-overlay span:first-child { left: 12px; bottom: 12px; }
+.snake-board-overlay span:last-child { left: 12px; top: 12px; }
+.snake-board-overlay span { color: #5e4bc7; background: #ffffffdf; border: 1px solid #ddd7ff; border-radius: 999px; padding: 4px 8px; font-size: 9px; font-weight: 950; letter-spacing: 1px; }
+.snake-board-overlay span:last-child { color: #188361; border-color: #c5eadb; }
+.snake-game-actionbar { display: flex; justify-content: space-between; align-items: center; gap: 15px; padding: 16px 3px 5px; }
+.snake-game-actionbar > div { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.snake-game-actionbar strong { color: #26344d; font-size: 14px; }
+.snake-game-actionbar small { color: #8793a7; font-size: 12px; }
+.snake-game-actionbar .btn { flex: 0 0 auto; }
+.snake-connection-ok, .snake-connection-warning { margin: 10px 2px 0; display: flex; align-items: center; gap: 6px; font-size: 11px; color: #268868; }
+.snake-connection-warning { color: #ac7928; }
+.snake-error-message { margin-top: 12px; padding: 10px 12px; border-radius: 10px; border: 1px solid #f3c6ca; background: #fff1f1; color: #a8434e; font-size: 13px; }
+.snake-winner-banner { display: flex; gap: 12px; align-items: center; padding: 14px; margin-top: 12px; border-radius: 12px; color: #14815e; background: #e2f7ed; border: 1px solid #bfebd7; }
+.snake-winner-banner div { display: flex; flex-direction: column; gap: 3px; }
+.snake-winner-banner strong { color: #166c53; font-size: 14px; }
+.snake-winner-banner small { color: #458b72; font-size: 12px; }
+.snake-game-sidebar { display: grid; gap: 12px; min-width: 0; }
+.snake-side-card { border: 1px solid #e8ecf3; background: white; border-radius: 15px; padding: 15px; min-width: 0; }
+.snake-side-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 11px; }
+.snake-side-heading h2 { margin: 3px 0 0; color: #2c3952; font-size: 16px; }
+.snake-side-heading > span { color: #7d8aa0; background: #f2f4f8; padding: 5px 8px; border-radius: 8px; font-size: 11px; font-weight: 850; }
+.snake-player-list { display: grid; gap: 5px; }
+.snake-player-row { display: flex; align-items: center; gap: 9px; padding: 8px; border-radius: 10px; min-width: 0; }
+.snake-player-row.active { background: #f2f0ff; box-shadow: inset 3px 0 #715de0; }
+.snake-player-token { width: 27px; height: 27px; border: 2px solid white; box-shadow: 0 0 0 1px #e3e7ef; border-radius: 50%; color: white; display: grid; place-items: center; font-size: 10px; font-weight: 900; flex: 0 0 auto; }
+.snake-player-name { flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.snake-player-name strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #3b4860; font-size: 12px; }
+.snake-player-name small { color: #9aa4b4; font-size: 10px; }
+.snake-player-position { color: #6655cf; font-size: 14px; min-width: 24px; text-align: right; }
+.snake-move-log { display: grid; gap: 2px; max-height: 300px; overflow: auto; }
+.snake-move-entry { display: flex; align-items: flex-start; gap: 8px; padding: 8px 1px; border-bottom: 1px solid #f0f2f6; }
+.snake-move-entry:last-child { border-bottom: 0; }
+.snake-move-entry p { margin: 0; color: #758198; font-size: 11px; line-height: 1.5; }
+.snake-move-icon { display: grid; place-items: center; width: 23px; height: 23px; border-radius: 7px; color: #7564dd; background: #f1efff; flex: 0 0 auto; }
+.snake-move-icon.ladder { color: #168461; background: #e7f8f0; }
+.snake-move-icon.snake { color: #c24e5b; background: #fff0f1; }
+.snake-log-empty { color: #9aa4b4; font-size: 12px; }
+.snake-legend-row { display: flex; align-items: center; gap: 9px; color: #758197; font-size: 11px; padding: 5px 0; }
+.snake-legend-row > span { display: inline-block; width: 19px; height: 4px; border-radius: 3px; }
+.snake-legend-ladder { background: #21a77f; }
+.snake-legend-snake { background: #d85b63; }
+.snake-legend-start { background: #8271e4; height: 10px !important; width: 10px !important; border-radius: 3px !important; }
+.snake-legend-finish { background: #2da37b; height: 10px !important; width: 10px !important; border-radius: 3px !important; }
+.snake-bot-note { background: #f7f6ff; border-color: #e6e1ff; }
+.snake-bot-note strong { color: #5545bd; font-size: 12px; }
+.snake-bot-note p { color: #7f7ba2; font-size: 10px; line-height: 1.6; margin: 6px 0 0; }
+.snake-rules-summary { padding: 11px 13px; border-radius: 11px; background: #eff6f5; color: #638679; }
+.snake-rules-summary strong { color: #327960; font-size: 11px; }
+.snake-rules-summary p, .snake-rules-summary small { display: block; margin: 5px 0 0; font-size: 10px; line-height: 1.6; }
+.snake-game-loading { padding: 45px 20px; background: white; color: #7b879b; border: 1px solid #e8ecf3; border-radius: 14px; text-align: center; }
+.snake-room-settings small { display: block; margin-top: 7px; color: #919caf; font-size: 11px; line-height: 1.5; }
+.snake-rule-toggle { display: flex; align-items: center; gap: 9px; color: #526079; font-size: 13px; margin-top: 10px; }
+.snake-rule-toggle input { width: 16px; height: 16px; accent-color: #6c58d8; }
+.snake-rulebook .rulebook-content { max-width: 900px; }
+.snake-rule-section { padding: 22px 0; border-bottom: 1px solid #e9edf4; }
+.snake-rule-section h2 { margin: 0 0 10px; color: #2c3951; font-size: 19px; letter-spacing: -.3px; }
+.snake-rule-section p, .snake-rule-section li { color: #758198; font-size: 14px; line-height: 1.8; }
+.snake-rule-section ul, .snake-rule-section ol { padding-left: 22px; margin: 8px 0; }
+.snake-rule-diagram { display: grid; grid-template-columns: repeat(10,minmax(0,1fr)); gap: 3px; max-width: 570px; margin: 17px auto; padding: 9px; border-radius: 13px; background: #e9eef6; }
+.snake-rule-diagram span { display: grid; place-items: center; aspect-ratio: 1; border-radius: 4px; color: #69768d; background: #fff; font-size: clamp(8px,1.6vw,12px); font-weight: 800; }
+.snake-rule-diagram span.start { background: #e6e1ff; color: #5847be; }
+.snake-rule-diagram span.finish { background: #d8f3e7; color: #177c5b; }
+.snake-rule-legend { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px 18px; margin: 10px 0 16px; }
+.snake-rule-legend span { display: flex; align-items: center; gap: 7px; color: #7c879b; font-size: 11px; }
+.snake-rule-legend i { display: inline-block; width: 13px; height: 7px; border-radius: 5px; background: #20a77f; }
+.snake-rule-legend i.snake { background: #d85b63; }
+.snake-rule-legend i.start { width: 10px; height: 10px; background: #8271e4; }
+.snake-rule-legend i.finish { width: 10px; height: 10px; background: #2da37b; }
+.snake-connection-tables { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.snake-connection-tables > div { padding: 14px; background: #f8f9fc; border: 1px solid #edf0f5; border-radius: 12px; }
+.snake-connection-tables h3 { margin: 0 0 10px; color: #35425a; font-size: 13px; }
+.snake-connection-list { display: flex; flex-wrap: wrap; gap: 7px; }
+.snake-connection-list span { display: inline-flex; align-items: center; gap: 6px; padding: 5px 7px; background: white; border: 1px solid #eaedf3; border-radius: 7px; font-size: 11px; }
+.snake-connection-list b { color: #526078; }
+.snake-connection-list span span { padding: 0; border: 0; color: #1a9a75; font-weight: 900; }
+.snake-connection-tables > div:last-child .snake-connection-list span span { color: #d45a62; }
+.snake-example-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+.snake-example-grid article { padding: 15px; border: 1px solid #e9edf4; border-radius: 12px; background: white; }
+.snake-example-grid small { color: #8675dc; font-size: 9px; letter-spacing: 1px; font-weight: 900; }
+.snake-example-grid strong { display: block; margin-top: 8px; color: #34425a; font-size: 13px; }
+.snake-example-grid p { margin: 6px 0; font-size: 12px; }
+.snake-example-path { display: inline-block; color: #5a49c2; background: #f2efff; border-radius: 7px; padding: 5px 8px; font-size: 11px; font-weight: 850; }
+@media (max-width: 980px) { .snake-game-layout { grid-template-columns: minmax(0,1fr) 270px; } }
+@media (max-width: 760px) {
+  .snake-game-layout { grid-template-columns: 1fr; }
+  .snake-game-main { padding: 9px; }
+  .snake-game-sidebar { grid-template-columns: 1fr 1fr; }
+  .snake-game-sidebar .snake-legend-card, .snake-game-sidebar .snake-bot-note, .snake-rules-summary { grid-column: 1 / -1; }
+}
+@media (max-width: 480px) {
+  .snake-game-turnbar { align-items: flex-start; flex-direction: column; }
+  .snake-turn-actions { width: 100%; justify-content: space-between; }
+  .snake-game-actionbar { align-items: stretch; flex-direction: column; }
+  .snake-game-actionbar .btn { width: 100%; }
+  .snake-game-sidebar { grid-template-columns: 1fr; }
+  .snake-game-sidebar > * { grid-column: auto !important; }
+  .snake-connection-tables, .snake-example-grid { grid-template-columns: 1fr; }
+  .snake-rulebook .rulebook-header { align-items: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .snake-game-layout *, .snake-rulebook * { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
+}
+.snake-last-roll.roll-accepted svg { animation: snake-dice-tumble .5s cubic-bezier(.2,.7,.2,1); }
+@keyframes snake-dice-tumble { 0% { transform: rotate(0) scale(1); } 35% { transform: rotate(140deg) scale(1.18); } 70% { transform: rotate(290deg) scale(.94); } 100% { transform: rotate(360deg) scale(1); } }
+@media (prefers-reduced-motion: reduce) { .snake-last-roll.roll-accepted svg { animation: none; } }
+
+.game-card-art .game-ready-tag { background: #e1f6ed; color: #187b5a; border-color: #bdebd5; }
+.game-ready-panel { border-color: #bdebd5; background: #effaf4; }
+.game-ready-panel strong { color: #187b5a; }
+
+.snake-bot-setup-note { margin: -4px 0 4px; padding: 10px 12px; border: 1px solid #e6eaf1; border-radius: 10px; color: #748198; background: #f8f9fc; font-size: 12px; line-height: 1.6; }

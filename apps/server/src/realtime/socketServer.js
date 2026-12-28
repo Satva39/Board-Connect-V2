@@ -49,7 +49,7 @@ export function attachSocketServer(httpServer) {
         acknowledge({ ok: true, result });
         void advanceBots(io, payload.roomId);
       } catch (error) {
-        acknowledge({ ok: false, error: error.code || 'ACTION_REJECTED', message: error.message, latestVersion: error.latestVersion });
+        acknowledge({ ok: false, error: error.code || 'ACTION_REJECTED', message: error.message, latestVersion: error.latestVersion, publicState: error.latestPublicState });
       }
     });
 

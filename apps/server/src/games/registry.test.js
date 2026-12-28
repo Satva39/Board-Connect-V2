@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { GAME_CATALOG, BOT_DIFFICULTIES, ROOM_MODES } from '@boardconnect/shared';
-import { listGameEngineStatus, registerGameEngine } from './registry.js';
+import { listGameEngineStatus, registerGameEngine, getGameEngine } from './registry.js';
+import './registerGames.js';
 
 describe('game registry foundation', () => {
-  it('registers all eight planned games as not ready for play', () => {
+  it('registers only the completed Snake & Ladders engine', () => {
     expect(GAME_CATALOG).toHaveLength(8);
     expect(listGameEngineStatus()).toHaveLength(8);
-    expect(listGameEngineStatus().every((game) => game.available === false)).toBe(true);
+    expect(getGameEngine('snake_ladders').available).toBe(true);
+    expect(listGameEngineStatus().filter((game) => game.available).map((game) => game.id)).toEqual(['snake_ladders']);
   });
   it('rejects a game engine that omits required server methods', () => {
     expect(() => registerGameEngine('chess', { createInitialState() {} })).toThrow('missing required methods');

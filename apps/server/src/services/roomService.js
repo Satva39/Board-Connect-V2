@@ -56,6 +56,31 @@ export async function getRoomSnapshot(roomId, requesterId) {
   };
 }
 
+export async function updateRoomSettings(userId, roomId, settings) {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const current = await client.query('SELECT * FROM rooms WHERE id = $1 FOR UPDATE', [roomId]);
+    const room = current.rows[0];
+    if (!room || room.status !== 'waiting') {
+      const error = new Error('Room settings can only be changed before the match starts.'); error.status = 409; throw error;
+    }
+    if (room.host_user_id !== userId) {
+      const error = new Error('Only the room host can change game settings.'); error.status = 403; throw error;
+    }
+    if (room.game_id !== 'snake_ladders') {
+      const error = new Error('These settings are only supported for Snake & Ladders.'); error.status = 422; throw error;
+    }
+    const nextSettings = { ...room.settings, extraTurnOnSix: settings.extraTurnOnSix === true };
+    await client.query('UPDATE rooms SET settings = $2::jsonb, updated_at = now() WHERE id = $1', [roomId, JSON.stringify(nextSettings)]);
+    await client.query('COMMIT');
+    return getRoomSnapshot(roomId, userId);
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally { client.release(); }
+}
+
 export async function createRoom(user, input) {
   const client = await pool.connect();
   try {

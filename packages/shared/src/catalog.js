@@ -1,5 +1,5 @@
 export const GAME_CATALOG = Object.freeze([
-  { id: 'snake_ladders', name: 'Snake & Ladders', shortName: 'Snake & Ladders', players: { min: 2, max: 8 }, category: 'Classic', summary: 'Race to the final square while climbing ladders and avoiding snakes.', availability: 'coming_soon', accent: 'mint', icon: '🪜' },
+  { id: 'snake_ladders', name: 'Snake & Ladders', shortName: 'Snake & Ladders', players: { min: 2, max: 8 }, category: 'Classic', summary: 'Race to the final square while climbing ladders and avoiding snakes.', availability: 'available', accent: 'mint', icon: '🪜' },
   { id: 'business', name: 'Business', shortName: 'Business', players: { min: 2, max: 8 }, category: 'Strategy', summary: 'Buy properties, negotiate trades and build a winning portfolio.', availability: 'coming_soon', accent: 'gold', icon: '🏦' },
   { id: 'housie', name: 'Housie', shortName: 'Housie', players: { min: 2, max: 10 }, category: 'Party', summary: 'Mark your ticket as numbers are called and claim winning patterns.', availability: 'coming_soon', accent: 'coral', icon: '🎟️' },
   { id: 'chess', name: 'Chess', shortName: 'Chess', players: { min: 2, max: 2 }, category: 'Strategy', summary: 'Outthink your opponent with the timeless game of chess.', availability: 'coming_soon', accent: 'lavender', icon: '♟️' },
