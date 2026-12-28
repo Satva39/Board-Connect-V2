@@ -19,7 +19,7 @@ export default function GameStage({ gameName }) {
             fontFamily: 'Arial, sans-serif', fontSize: '18px', color: '#e6efff', fontStyle: 'bold',
           }).setOrigin(0.5);
           this.add.text(this.scale.width / 2, this.scale.height / 2 + 24, 'The board and rules will be added in the dedicated game phase.', {
-            fontFamily: 'Arial, sans-serif', fontSize: '12px', color: '#91a2bd', align: 'center',
+            fontFamily: 'Arial, sans-serif', fontSize: '14px', color: '#91a2bd', align: 'center',
           }).setOrigin(0.5);
         }
       }
