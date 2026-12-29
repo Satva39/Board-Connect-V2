@@ -11,8 +11,8 @@ export const BOARD_CONFIG = Object.freeze({
     Object.freeze({ from: 80, to: 100 }),
   ]),
   snakes: Object.freeze([
-    Object.freeze({ from: 17, to: 4 }), Object.freeze({ from: 19, to: 7 }),
-    Object.freeze({ from: 21, to: 9 }), Object.freeze({ from: 43, to: 34 }),
+    Object.freeze({ from: 17, to: 4 }), Object.freeze({ from: 47, to: 25 }),
+    Object.freeze({ from: 69, to: 48 }), Object.freeze({ from: 43, to: 34 }),
     Object.freeze({ from: 50, to: 31 }), Object.freeze({ from: 54, to: 34 }),
     Object.freeze({ from: 62, to: 19 }), Object.freeze({ from: 64, to: 60 }),
     Object.freeze({ from: 87, to: 24 }), Object.freeze({ from: 93, to: 73 }),

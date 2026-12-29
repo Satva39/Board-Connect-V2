@@ -4,7 +4,7 @@ import { logger } from '../config/logger.js';
 import { getGameEngine } from '../games/registry.js';
 import { applyBotGameAction, loadRoomPlayerStates } from './gameService.js';
 
-const MAX_AUTOMATIC_BOT_ACTIONS = 32;
+const MAX_AUTOMATIC_BOT_ACTIONS = 600; // bots may have to finish a match on their own
 
 export async function publishPlayerGameStates(io, roomId) {
   if (!io) return;

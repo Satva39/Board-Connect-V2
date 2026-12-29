@@ -9,6 +9,6 @@ describe('Snake & Ladders browser board mapping', () => {
   });
   it('contains exactly the requested connections', () => {
     expect(BOARD_LINKS.ladders.map(({ from, to }) => [from, to])).toEqual([[3,22],[5,8],[11,26],[20,29],[27,56],[36,44],[51,67],[71,91],[80,100]]);
-    expect(BOARD_LINKS.snakes.map(({ from, to }) => [from, to])).toEqual([[17,4],[19,7],[21,9],[43,34],[50,31],[54,34],[62,19],[64,60],[87,24],[93,73],[95,75],[98,79]]);
+    expect(BOARD_LINKS.snakes.map(({ from, to }) => [from, to])).toEqual([[17,4],[47,25],[69,48],[43,34],[50,31],[54,34],[62,19],[64,60],[87,24],[93,73],[95,75],[98,79]]);
   });
 });

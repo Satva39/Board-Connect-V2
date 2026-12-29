@@ -1,15 +1,14 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Volume2, VolumeX, Dices, Trophy, Wifi, WifiOff, Clock3, ArrowUpRight, ArrowDownRight } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Volume2, VolumeX, Trophy, ArrowLeft } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { apiRequest } from '../../../lib/api.js';
-import Button from '../../../components/Button.jsx';
-import SnakeLaddersBoard from './SnakeLaddersBoard.jsx';
+import { Link } from 'react-router-dom';
+import SnakeLaddersBoard, { TOKEN_COLORS, useMoveReplay } from './SnakeLaddersBoard.jsx';
 
-const TOKEN_COLORS = ['#6d5bea', '#f07852', '#20a88b', '#e2a52f', '#297bd1', '#d64e8b', '#7b8d3c', '#8b61be'];
-const DIFFICULTY_NOTE = 'Bot difficulty changes response pacing only. Every bot rolls the same fair server-generated die; difficulty never changes dice odds, movement, or board connections.';
+const PLACE = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th'];
 
 function describeEntry(entry) {
-  if (entry.won) return `${entry.displayName} reached 100 and won the match.`;
+  if (entry.won) return `${entry.displayName} reached 100 and finished ${PLACE[(entry.rank ?? 1) - 1]}.`;
   if (entry.overshoot) return `${entry.displayName} rolled ${entry.roll}; needed an exact roll to finish, so stayed on ${entry.from}.`;
   if (entry.connection === 'ladder') return `${entry.displayName} rolled ${entry.roll}: climbed ${entry.connectionFrom} → ${entry.connectionTo}.`;
   if (entry.connection === 'snake') return `${entry.displayName} rolled ${entry.roll}: slid ${entry.connectionFrom} → ${entry.connectionTo}.`;
@@ -31,7 +30,8 @@ export default function SnakeLaddersGame({ room, initialMatch, user, socket, con
   const player = publicState?.players?.find((candidate) => candidate.userId === user?.id);
   const isMyTurn = Boolean(player && publicState?.currentTurnMemberId === player.memberId && publicState?.status === 'in_progress');
   const lastAction = publicState?.actionHistory?.at(-1);
-  const latestLog = useMemo(() => [...(publicState?.actionHistory || [])].reverse(), [publicState?.actionHistory]);
+  const rolledAtRef = useRef(0);
+  const view = useMoveReplay(publicState, rolledAtRef);
 
   const refreshSavedState = useCallback(async () => {
     const result = await apiRequest(`/games/${room.id}/state`);
@@ -73,6 +73,7 @@ export default function SnakeLaddersGame({ room, initialMatch, user, socket, con
   const rollDice = async () => {
     if (!isMyTurn || pending || !publicState) return;
     setPending(true);
+    rolledAtRef.current = performance.now();
     setProblem('');
     if (soundEnabled && typeof window !== 'undefined') {
       const AudioContextClass = window.AudioContext || window.webkitAudioContext;
@@ -151,56 +152,41 @@ export default function SnakeLaddersGame({ room, initialMatch, user, socket, con
   };
 
   if (!publicState) return <div className="snake-game-loading">Restoring the saved Snake & Ladders match…</div>;
-  const currentPlayer = publicState.players.find((candidate) => candidate.memberId === publicState.currentTurnMemberId);
-  const winner = publicState.players.find((candidate) => candidate.memberId === publicState.winnerMemberId);
+  const finishOrder = publicState.finishOrder ?? [];
+  const over = publicState.status === 'completed';
+  const place = (id) => (view.positions[id] === 100 ? finishOrder.indexOf(id) : -1);
+  const standings = [...finishOrder.map((id) => publicState.players.find((p) => p.memberId === id)), ...publicState.players.filter((p) => !finishOrder.includes(p.memberId))];
+  const activeId = view.busy ? view.entry?.memberId : publicState.currentTurnMemberId;
+  const canRoll = isMyTurn && !view.busy && !pending && connected;
+  const players = publicState.players.map((p) => ({ ...p, shown: view.positions[p.memberId] ?? p.position }));
+  const message = !connected ? 'Reconnecting… rolling is paused.' : problem || (view.entry ? (view.rolling ? `${view.entry.displayName} is rolling…` : describeEntry(view.entry)) : 'Roll the dice to start.');
 
-  return <div className="snake-game-layout" data-testid="snake-ladders-game">
-    <section className="snake-game-main">
-      <div className="snake-game-turnbar">
-        <div className="snake-turn-label">
-          <span className="snake-turn-dot" />
-          <div><small>{publicState.status === 'completed' ? 'MATCH COMPLETE' : 'CURRENT TURN'}</small><strong>{winner ? `${winner.displayName} wins!` : currentPlayer?.displayName || 'Waiting for turn'}</strong></div>
-        </div>
-        <div className="snake-turn-actions">
-          {lastAction ? <span className={`snake-last-roll ${rollAnimation ? 'roll-accepted' : ''}`}><Dices size={16} /> Last roll <b>{lastAction.roll}</b></span> : <span className="snake-last-roll">No roll yet</span>}
-          <button className="snake-sound-button" type="button" onClick={() => setSoundEnabled((value) => !value)} aria-label={soundEnabled ? 'Mute sound' : 'Enable sound'} title={soundEnabled ? 'Mute sound' : 'Enable sound'}>{soundEnabled ? <Volume2 size={18} /> : <VolumeX size={18} />}</button>
-        </div>
-      </div>
-      <SnakeLaddersBoard state={publicState} animateVersion={animatedVersion} reducedMotion={typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true} />
-      <div className="snake-game-actionbar">
-        <div><strong>{isMyTurn ? 'Your turn to roll' : publicState.status === 'completed' ? 'The match has ended' : `Waiting for ${currentPlayer?.displayName || 'the next player'}`}</strong><small>{player ? `Your token: ${player.position === 0 ? 'Not on the board' : `Square ${player.position}`}` : 'You are viewing this saved match.'}</small></div>
-        <Button size="lg" onClick={rollDice} disabled={!isMyTurn || pending || !connected || publicState.status !== 'in_progress'} loading={pending}><Dices size={19} /> Roll dice</Button>
-      </div>
-      {!connected ? <p className="snake-connection-warning"><WifiOff size={15} /> Reconnecting to the room. Rolling is paused until the server connection returns.</p> : <p className="snake-connection-ok"><Wifi size={15} /> Connected · Accepted moves are saved by the server</p>}
-      {problem ? <div role="alert" className="snake-error-message">{problem}</div> : null}
-      {winner ? <div className="snake-winner-banner"><Trophy size={22} /><div><strong>{winner.displayName} won Snake & Ladders!</strong><small>The match is saved. All players can review the final board.</small></div></div> : null}
-    </section>
+  const card = (p) => {
+    const index = publicState.players.findIndex((q) => q.memberId === p.memberId);
+    const mine = p.userId === user?.id; const active = p.memberId === activeId;
+    const value = view.entry?.memberId === p.memberId ? view.entry.roll : (p.lastRoll ?? 1);
+    return <div key={p.memberId} className={`sl-card ${active ? 'active' : ''}`} style={{ '--token': TOKEN_COLORS[index % 8] }}>
+      <span className="sl-badge">{p.seatNumber}</span>
+      <span className="sl-name"><strong>{mine ? 'You' : p.displayName}</strong><small>{place(p.memberId) >= 0 ? `Winner ${place(p.memberId) + 1}` : p.shown ? `Square ${p.shown}` : 'At start'}</small></span>
+      {place(p.memberId) < 0 && (mine || active) && <button type="button" className={`sl-die ${mine && canRoll ? 'ready' : ''}`} onClick={mine ? rollDice : undefined} disabled={!mine || !canRoll} aria-label={mine ? 'Roll dice' : `${p.displayName} rolled ${value}`}>
+        <span className={`sl-cube face-${value} ${active && (view.rolling || pending) ? 'spin' : ''}`}>
+          {[1, 2, 3, 4, 5, 6].map((face) => <span key={face} className={`sl-face f${face}`}>{Array.from({ length: face }, (_, i) => <i key={i} />)}</span>)}
+        </span>
+      </button>}
+    </div>;
+  };
 
-    <aside className="snake-game-sidebar">
-      <section className="snake-side-card">
-        <div className="snake-side-heading"><div><small>THE TABLE</small><h2>Turn order</h2></div><span>{publicState.players.length}/8</span></div>
-        <div className="snake-player-list">{publicState.players.map((entry, index) => <div className={`snake-player-row ${entry.memberId === publicState.currentTurnMemberId ? 'active' : ''}`} key={entry.memberId}>
-          <span className="snake-player-token" style={{ background: TOKEN_COLORS[index % TOKEN_COLORS.length] }}>{entry.seatNumber}</span>
-          <span className="snake-player-name"><strong>{entry.displayName}{entry.userId === user?.id ? ' (you)' : ''}</strong><small>{entry.isBot ? `${entry.botDifficulty || 'medium'} bot` : 'Player'}{entry.memberId === publicState.currentTurnMemberId ? ' · playing' : ''}</small></span>
-          <b className="snake-player-position">{entry.position === 0 ? '—' : entry.position}</b>
-        </div>)}</div>
-      </section>
-
-      <section className="snake-side-card">
-        <div className="snake-side-heading"><div><small>GAME ACTIVITY</small><h2>Move log</h2></div><Clock3 size={17} /></div>
-        <div className="snake-move-log">{latestLog.length ? latestLog.slice(0, 10).map((entry, index) => <div className="snake-move-entry" key={`${entry.timestamp}-${index}`}><span className={`snake-move-icon ${entry.connection || ''}`}>{entry.connection === 'ladder' ? <ArrowUpRight size={15} /> : entry.connection === 'snake' ? <ArrowDownRight size={15} /> : <Dices size={14} />}</span><p>{describeEntry(entry)}</p></div>) : <p className="snake-log-empty">The first roll will appear here.</p>}</div>
-      </section>
-
-      <section className="snake-side-card snake-legend-card">
-        <div className="snake-side-heading"><div><small>BOARD GUIDE</small><h2>Legend</h2></div></div>
-        <div className="snake-legend-row"><span className="snake-legend-ladder" /> Ladder · climb up</div>
-        <div className="snake-legend-row"><span className="snake-legend-snake" /> Snake · slide down</div>
-        <div className="snake-legend-row"><span className="snake-legend-start" /> Start · square 1</div>
-        <div className="snake-legend-row"><span className="snake-legend-finish" /> Finish · square 100</div>
-      </section>
-
-      {room.mode !== 'real_players' ? <section className="snake-side-card snake-bot-note"><strong>Bot settings</strong><p>{DIFFICULTY_NOTE}</p></section> : null}
-      <div className="snake-rules-summary"><strong>BoardConnect v1.0</strong><p>Exact 100 to win · No extra turn on six by default · One connection per roll.</p>{publicState.rules.extraTurnOnSix ? <small>Host enabled extra turn on six (up to {publicState.rules.turnLimitPerSeat} rolls per turn).</small> : null}</div>
-    </aside>
+  return <div className="sl-table" data-testid="snake-ladders-game">
+    <header className="sl-top">
+      <Link to="/dashboard" className="sl-icon" aria-label="Back to dashboard"><ArrowLeft size={22} /></Link>
+      <p role="status">{message}</p>
+      <button className="sl-icon" type="button" onClick={() => setSoundEnabled((value) => !value)} aria-label={soundEnabled ? 'Mute sound' : 'Enable sound'}>{soundEnabled ? <Volume2 size={20} /> : <VolumeX size={20} />}</button>
+    </header>
+    <aside className="sl-side left">{players.filter((_, i) => i % 2 === 0).map(card)}</aside>
+    <main className="sl-stage"><SnakeLaddersBoard state={{ ...publicState, players }} moving={view.moving} activeId={activeId} /></main>
+    <aside className="sl-side right">{players.filter((_, i) => i % 2 === 1).map(card)}</aside>
+    {over && !view.busy ? <div className="sl-winner"><Trophy size={40} /><h2>Final standings</h2>
+      <ol>{standings.map((p, i) => <li key={p.memberId}><span>{i === standings.length - 1 ? 'Loser' : `Winner ${i + 1}`}</span><strong>{p.displayName}</strong></li>)}</ol>
+      <Link to="/dashboard">Back to dashboard</Link></div> : null}
   </div>;
 }

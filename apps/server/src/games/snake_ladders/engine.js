@@ -7,9 +7,32 @@ function activeMembers(members = []) {
   return [...members].filter((member) => ['active', 'hidden', undefined, null].includes(member.status))
     .sort((a, b) => Number(a.seat_number) - Number(b.seat_number));
 }
+// [snake multiplier, ladder multiplier] from the human player's point of view; bots get the mirrored level.
+const HUMAN_ODDS = { easy: [0.2, 1.6], medium: [0.45, 1.25], hard: [0.8, 1], impossible: [1.2, 0.8] };
+const BOT_ODDS = { easy: [1.2, 0.8], medium: [0.8, 1], hard: [0.45, 1.25], impossible: [0.2, 1.6] };
+const FRIENDLY_ODDS = [0.45, 1.2]; // no bots: identical for every player
+
+export function dieWeights(state, player) {
+  const level = state.players.find((entry) => entry.isBot)?.botDifficulty;
+  const [snake, ladder] = level ? (player.isBot ? BOT_ODDS : HUMAN_ODDS)[level] ?? FRIENDLY_ODDS : FRIENDLY_ODDS;
+  return [1, 2, 3, 4, 5, 6].map((face) => {
+    const link = connectionAt(player.position + face, state.board);
+    if (!link) return 100;
+    if (link.kind === 'ladder') return Math.round(100 * ladder);
+    // A snake that already bit this player becomes much less likely to do it again.
+    const repeat = player.bitten?.includes(link.from) ? 0.15 : 1;
+    return Math.max(1, Math.round(100 * snake * repeat));
+  });
+}
+
+function weightedDie(weights) {
+  let ticket = secureRandomInt(0, weights.reduce((sum, weight) => sum + weight, 0));
+  return weights.findIndex((weight) => (ticket -= weight) < 0) + 1;
+}
+
 function clone(value) { return JSON.parse(JSON.stringify(value)); }
 
-export function createSnakeLaddersEngine({ randomDie = () => secureRandomInt(1, 7), now = () => new Date().toISOString() } = {}) {
+export function createSnakeLaddersEngine({ randomDie, now = () => new Date().toISOString() } = {}) {
   function createInitialState({ room, members }) {
     const seats = activeMembers(members);
     if (seats.length < 2 || seats.length > 8) throw new Error('Snake & Ladders requires 2–8 active seats.');
@@ -31,6 +54,7 @@ export function createSnakeLaddersEngine({ randomDie = () => secureRandomInt(1, 
       turnRollCount: 0,
       status: 'in_progress',
       winnerMemberId: null,
+      finishOrder: [],
       actionHistory: [],
       actionCount: 0,
       createdAt: now(),
@@ -50,6 +74,7 @@ export function createSnakeLaddersEngine({ randomDie = () => secureRandomInt(1, 
       turnRollCount: state.turnRollCount,
       status: state.status,
       winnerMemberId: state.winnerMemberId,
+      finishOrder: [...(state.finishOrder ?? [])],
       actionHistory: state.actionHistory.slice(-40).map((entry) => ({ ...entry })),
       actionCount: Number(state.actionCount ?? state.actionHistory.length),
     };
@@ -81,7 +106,7 @@ export function createSnakeLaddersEngine({ randomDie = () => secureRandomInt(1, 
       || state.players.some((player) => !Number.isInteger(player.position) || player.position < 0 || player.position > 100)) {
       return fail('INVALID_SAVED_STATE', 'The saved player positions or turn counters are invalid.');
     }
-    const die = Number(randomDie());
+    const die = Number(randomDie ? randomDie() : weightedDie(dieWeights(state, state.players[playerIndex])));
     if (!Number.isInteger(die) || die < 1 || die > 6) throw new Error('The injected die source must return an integer from 1 to 6.');
 
     const nextState = clone(state);
@@ -99,6 +124,7 @@ export function createSnakeLaddersEngine({ randomDie = () => secureRandomInt(1, 
       connection = connectionAt(landedPosition, nextState.board);
       if (connection) finalPosition = connection.to;
       player.position = finalPosition;
+      if (connection?.kind === 'snake') player.bitten = [...new Set([...(player.bitten ?? []), connection.from])];
     } else {
       overshoot = true;
     }
@@ -108,25 +134,31 @@ export function createSnakeLaddersEngine({ randomDie = () => secureRandomInt(1, 
     const bonusRoll = !won && nextState.rules.extraTurnOnSix && die === 6
       && nextState.turnRollCount < nextState.rules.turnLimitPerSeat;
     const timestamp = now();
+    if (won) nextState.finishOrder = [...(nextState.finishOrder ?? []), player.memberId];
+    const rank = won ? nextState.finishOrder.length : null;
+    // The match ends when only one player is still on the way to 100.
+    const unfinished = nextState.players.filter((entry) => entry.position < nextState.board.finish);
+    const isComplete = unfinished.length <= 1;
     nextState.actionCount = Number(state.actionCount ?? 0) + 1;
     nextState.actionHistory.push({
       version: nextState.actionCount,
       memberId: player.memberId, displayName: player.displayName, type: 'ROLL_DICE',
       roll: die, from: previousPosition, attempted: attemptedPosition, landed: landedPosition,
       to: finalPosition, connection: connection?.kind ?? null, connectionFrom: connection?.from ?? null,
-      connectionTo: connection?.to ?? null, overshoot, bonusRoll, won, timestamp,
+      connectionTo: connection?.to ?? null, overshoot, bonusRoll, won, rank, timestamp,
     });
     if (nextState.actionHistory.length > 40) nextState.actionHistory = nextState.actionHistory.slice(-40);
 
     let currentTurnMemberId = actor.memberId;
-    if (won) {
+    if (isComplete) {
       nextState.status = 'completed';
-      nextState.winnerMemberId = actor.memberId;
+      nextState.winnerMemberId = nextState.finishOrder[0];
       nextState.currentTurnMemberId = null;
       currentTurnMemberId = null;
     } else if (!bonusRoll) {
       const players = nextState.players;
-      currentTurnMemberId = players[(playerIndex + 1) % players.length].memberId;
+      const order = [...players.slice(playerIndex + 1), ...players.slice(0, playerIndex + 1)];
+      currentTurnMemberId = order.find((entry) => entry.position < nextState.board.finish).memberId;
       nextState.currentTurnMemberId = currentTurnMemberId;
       nextState.turnRollCount = 0;
     } else {
@@ -136,13 +168,13 @@ export function createSnakeLaddersEngine({ randomDie = () => secureRandomInt(1, 
     return {
       ok: true, nextState, currentTurnMemberId,
       currentTurnUserId: nextState.players.find((entry) => entry.memberId === currentTurnMemberId)?.userId ?? null,
-      isComplete: won,
+      isComplete,
     };
   }
 
   function getBotAction({ state, bot }) {
     if (state?.status !== 'in_progress' || state.currentTurnMemberId !== memberId(bot) || bot?.is_bot !== true) return null;
-    // Difficulty never changes a die outcome, board path, or legal game decision.
+    // Dice odds by level are applied in dieWeights; bots make no decisions of their own.
     return { type: 'ROLL_DICE' };
   }
 

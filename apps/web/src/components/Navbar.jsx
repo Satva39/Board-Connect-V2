@@ -24,7 +24,13 @@ export default function Navbar() {
         </Link>
         <nav className={`nav-links ${open ? 'nav-open' : ''}`}>
           {navItems.map((item) => <NavLink key={item.to} to={item.to} onClick={() => setOpen(false)} className={({ isActive }) => isActive ? 'nav-link active' : 'nav-link'}>{item.label}</NavLink>)}
-          {user ? <NavLink to="/dashboard" className="nav-link mobile-only" onClick={() => setOpen(false)}>Dashboard</NavLink> : null}
+          {user ? <>
+            <NavLink to="/dashboard" className="nav-link mobile-only" onClick={() => setOpen(false)}>Dashboard</NavLink>
+            <button type="button" className="nav-link mobile-only nav-logout" onClick={() => { setOpen(false); handleLogout(); }}>Sign out</button>
+          </> : <>
+            <NavLink to="/login" className="nav-link mobile-only" onClick={() => setOpen(false)}>Log in</NavLink>
+            <NavLink to="/register" className="nav-link mobile-only" onClick={() => setOpen(false)}>Create account</NavLink>
+          </>}
         </nav>
         <div className="nav-actions">
           {isLoading ? <span className="nav-skeleton" /> : user ? (
