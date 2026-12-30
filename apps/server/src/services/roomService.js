@@ -68,10 +68,18 @@ export async function updateRoomSettings(userId, roomId, settings) {
     if (room.host_user_id !== userId) {
       const error = new Error('Only the room host can change game settings.'); error.status = 403; throw error;
     }
-    if (room.game_id !== 'snake_ladders') {
-      const error = new Error('These settings are only supported for Snake & Ladders.'); error.status = 422; throw error;
+    let nextSettings;
+    if (room.game_id === 'snake_ladders') {
+      nextSettings = { ...room.settings, extraTurnOnSix: settings.extraTurnOnSix === true };
+    } else if (room.game_id === 'business') {
+      const roundLimit = settings.roundLimit ?? 60;
+      if (!Number.isInteger(roundLimit) || roundLimit < 10 || roundLimit > 200) {
+        const error = new Error('Business round limit must be a whole number from 10 to 200.'); error.status = 422; throw error;
+      }
+      nextSettings = { ...room.settings, roundLimit };
+    } else {
+      const error = new Error('These settings are not supported for this game.'); error.status = 422; throw error;
     }
-    const nextSettings = { ...room.settings, extraTurnOnSix: settings.extraTurnOnSix === true };
     await client.query('UPDATE rooms SET settings = $2::jsonb, updated_at = now() WHERE id = $1', [roomId, JSON.stringify(nextSettings)]);
     await client.query('COMMIT');
     return getRoomSnapshot(roomId, userId);

@@ -4,11 +4,12 @@ import { listGameEngineStatus, registerGameEngine, getGameEngine } from './regis
 import './registerGames.js';
 
 describe('game registry foundation', () => {
-  it('registers only the completed Snake & Ladders engine', () => {
+  it('registers the completed Snake & Ladders and Business engines', () => {
     expect(GAME_CATALOG).toHaveLength(8);
     expect(listGameEngineStatus()).toHaveLength(8);
     expect(getGameEngine('snake_ladders').available).toBe(true);
-    expect(listGameEngineStatus().filter((game) => game.available).map((game) => game.id)).toEqual(['snake_ladders']);
+    expect(getGameEngine('business').available).toBe(true);
+    expect(listGameEngineStatus().filter((game) => game.available).map((game) => game.id)).toEqual(['snake_ladders', 'business']);
   });
   it('rejects a game engine that omits required server methods', () => {
     expect(() => registerGameEngine('chess', { createInitialState() {} })).toThrow('missing required methods');

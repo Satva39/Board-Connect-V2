@@ -12,16 +12,17 @@ export default function CreateRoomPage() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const initialGame = GAME_CATALOG.find((game) => game.id === params.get('gameId')) || GAME_CATALOG[0];
-  const form = useForm({ resolver: zodResolver(createRoomSchema), defaultValues: { gameId: initialGame.id, name: `${initialGame.name} room`, mode: 'real_players', maxPlayers: initialGame.players.max, botCount: 0, botDifficulty: 'medium', isPrivate: true, settings: {} } });
+  const form = useForm({ resolver: zodResolver(createRoomSchema), defaultValues: { gameId: initialGame.id, name: `${initialGame.name} room`, mode: 'real_players', maxPlayers: initialGame.players.max, botCount: 0, botDifficulty: 'medium', isPrivate: true, settings: initialGame.id === 'business' ? { roundLimit: 60 } : {} } });
   const gameId = form.watch('gameId');
   const mode = form.watch('mode');
   const maxPlayers = form.watch('maxPlayers');
   const selectedGame = GAME_CATALOG.find((game) => game.id === gameId) || initialGame;
-  const { setValue } = form;
+  const { setValue, getValues } = form;
   useEffect(() => {
     setValue('maxPlayers', selectedGame.players.max);
     setValue('name', `${selectedGame.name} room`);
-  }, [gameId, selectedGame.name, selectedGame.players.max, setValue]);
+    if (selectedGame.id === 'business' && !getValues('settings.roundLimit')) setValue('settings.roundLimit', 60);
+  }, [gameId, selectedGame.name, selectedGame.players.max, setValue, getValues]);
   const create = useMutation({ mutationFn: (values) => apiRequest('/rooms', { method: 'POST', body: JSON.stringify(values) }), onSuccess: ({ room }) => navigate(`/rooms/${room.id}`) });
   const onSubmit = async (values) => {
     try { await create.mutateAsync(values); }
@@ -36,6 +37,7 @@ export default function CreateRoomPage() {
       <div className="form-section-title"><span>02</span><div><h2>Room details</h2><p>Give your room a name and set its player limit.</p></div></div>
       <div className="field-wrap"><label className="field-label" htmlFor="roomName">Room name</label><input className="text-input" id="roomName" {...form.register('name')} maxLength={48} />{form.formState.errors.name ? <span className="field-error">{form.formState.errors.name.message}</span> : null}</div>
       <div className="form-two-col"><div className="field-wrap"><label className="field-label" htmlFor="maxPlayers">Maximum players</label><select className="text-input" id="maxPlayers" {...form.register('maxPlayers', { valueAsNumber: true })}>{Array.from({ length: selectedGame.players.max - selectedGame.players.min + 1 }, (_, index) => selectedGame.players.min + index).map((count) => <option key={count} value={count}>{count} players</option>)}</select>{form.formState.errors.maxPlayers ? <span className="field-error">{form.formState.errors.maxPlayers.message}</span> : null}</div><div className="field-wrap"><label className="field-label">Room visibility</label><label className="toggle-row"><input type="checkbox" {...form.register('isPrivate')} /><span className="toggle-ui" /><span><LockKeyhole size={15} /> Private room</span></label></div></div>
+      {selectedGame.id === 'business' ? <div className="business-room-rule-setting"><div className="field-wrap"><label className="field-label" htmlFor="businessRoundLimit">Match length · full rounds</label><select className="text-input" id="businessRoundLimit" value={form.watch('settings.roundLimit') ?? 60} onChange={(event) => form.setValue('settings.roundLimit', Number(event.target.value))}><option value={30}>30 rounds · quick</option><option value={60}>60 rounds · standard</option><option value={90}>90 rounds · extended</option><option value={120}>120 rounds · long</option><option value={200}>200 rounds · marathon</option></select><small>Default is 60. At the limit, active players are ranked by net worth, cash, asset count and seat order.</small></div></div> : null}
       <div className="form-divider" />
       <div className="form-section-title"><span>03</span><div><h2>Who’s playing?</h2><p>Mix friends and bots, or choose one kind of opponent.</p></div></div>
       <div className="mode-grid">{[{ id: 'real_players', name: 'Real players', desc: 'Invite friends or other players', icon: <Users /> }, { id: 'mixed', name: 'Mix it up', desc: 'Real players plus optional bots', icon: <Users /> }, { id: 'bots', name: 'Play with bots', desc: 'Practice with computer opponents', icon: <Bot /> }].map((item) => <button type="button" key={item.id} onClick={() => { form.setValue('mode', item.id, { shouldValidate: true }); if (item.id === 'bots' && form.getValues('botCount') < 1) form.setValue('botCount', 1, { shouldValidate: true }); if (item.id === 'real_players') form.setValue('botCount', 0, { shouldValidate: true }); }} className={`mode-option ${mode === item.id ? 'chosen' : ''}`}><span>{item.icon}</span><strong>{item.name}</strong><small>{item.desc}</small></button>)}</div>
