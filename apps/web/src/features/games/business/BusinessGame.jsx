@@ -8,7 +8,8 @@ import { apiRequest } from '../../../lib/api.js';
 import BusinessBoard3D from './BusinessBoard3D.jsx';
 import './business.css';
 import './business3d.css';
-import { PropertyCard, RulesPanel, ChanceFlip } from './BusinessCards.jsx';
+import { PlayerRail, CenterActions, ChanceModal } from './BusinessHud.jsx';
+import { PropertyCard, RulesPanel } from './BusinessCards.jsx';
 
 const formatCoins = (value) => `${Number(value ?? 0).toLocaleString('en-IN')} BC`;
 const DIE_PIPS = { 1: [4], 2: [2, 6], 3: [2, 4, 6], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
@@ -259,14 +260,7 @@ export default function BusinessGame({ room, initialMatch, user, socket, connect
       </button>
     </header>
 
-    <section className="business-players-strip" aria-label="Player balances">
-      {publicState.players.map((entry) => <div key={entry.memberId} className={`business-player-chip ${entry.memberId === publicState.currentTurnMemberId ? 'active' : ''} ${entry.status !== 'active' ? 'bankrupt' : ''}`}>
-        <span className="business-player-dot" style={{ background: entry.tokenColour }} />
-        <span className="business-player-chip-name">{entry.userId === user?.id ? 'You' : entry.displayName}</span>
-        <strong>{formatCoins(entry.cash)}</strong>
-        <small>{entry.status === 'active' ? `${BUSINESS_BOARD.filter((space) => publicState.assets[space.id]?.ownerMemberId === entry.memberId).length} assets` : 'Bankrupt'}</small>
-      </div>)}
-    </section>
+    <PlayerRail state={publicState} userId={user?.id} />
 
     {problem && <div className="business-problem" role="alert">{problem}<button type="button" onClick={() => setProblem('')}>Dismiss</button></div>}
 
@@ -312,6 +306,7 @@ export default function BusinessGame({ room, initialMatch, user, socket, connect
           <button type="button" className="business-roll-button" disabled={!myTurn || publicState.phase !== 'roll' || Boolean(pending) || isOver || player?.status !== 'active'} onClick={() => perform('ROLL_DICE')}>
             {pending === 'ROLL_DICE' ? 'Rolling…' : 'Roll two dice'}
           </button>
+          <CenterActions state={publicState} myId={player?.memberId} busy={Boolean(pending)} perform={perform} />
           <small className="business-turn-hint">{myTurn ? (publicState.phase === 'roll' ? `Available ${formatCoins(spendableCash)} · Roll, manage assets or make a trade.` : `Resolve the ${publicState.phase} action to continue.`) : 'Waiting for the active seat.'}</small>
         </div>
         <div className="business-board-legend">
@@ -368,7 +363,7 @@ export default function BusinessGame({ room, initialMatch, user, socket, connect
       </aside>
     </div>
 
-    <ChanceFlip state={publicState} />
+    <ChanceModal state={publicState} myId={player?.memberId} />
     {cardOpen && <PropertyCard space={selectedSpace} state={publicState} onClose={() => setCardOpen(false)}>
       {canDevelop && selectedAsset.level < 5 && <button type="button" disabled={Boolean(pending)} onClick={() => perform('DEVELOP_ASSET', { spaceId: selectedSpace.id })}>Build {selectedAsset.level === 4 ? 'hotel' : 'house'}</button>}
       {publicState.phase === 'purchase' && publicState.pendingPurchase?.memberId === player?.memberId && publicState.pendingPurchase.spaceId === selectedSpace.id && <button type="button" disabled={Boolean(pending)} onClick={() => perform('BUY_ASSET')}>Buy</button>}
